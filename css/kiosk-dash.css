@@ -397,12 +397,14 @@ html[data-motion='reduced'] .k-dash__media video {
     min-height: auto;
     padding-bottom: calc(var(--dash-pad) + max(12px, env(safe-area-inset-bottom)) + var(--tabbar-h, 0px));
   }
-  .k-dash__panel--about { min-height: min(58svh, 420px); }
-  .k-dash__panel--feature { min-height: 320px; }
+  .k-dash__panel--about { min-height: min(58svh, 420px); order: 1; }
+  .k-dash__panel--feature { min-height: 320px; order: 3; }
   .k-dash__utils { order: 2; }
-  .k-dash__panel--feature { order: 3; }
   .k-dash__panel--door[data-dash-door='scene'] { order: 4; }
   .k-dash__panel--door[data-dash-door='cuts'] { order: 5; }
+  .k-dash__panel--cta[data-dash-cta='voyagers'] { order: 6; }
+  .k-dash__panel--cta[data-dash-cta='radio'] { order: 7; }
+  .k-dash__panel--cta[data-dash-cta='counter'] { order: 8; }
   .k-dash__grid {
     display: grid;
     grid-template-columns: 1fr 1fr 1fr;
