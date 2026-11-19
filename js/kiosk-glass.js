@@ -258,8 +258,8 @@
     close: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
     more: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="6.5" cy="6.5" r="2" stroke="currentColor" stroke-width="1.6"/><circle cx="17.5" cy="6.5" r="2" stroke="currentColor" stroke-width="1.6"/><circle cx="6.5" cy="17.5" r="2" stroke="currentColor" stroke-width="1.6"/><circle cx="17.5" cy="17.5" r="2" stroke="currentColor" stroke-width="1.6"/></svg>',
   };
-  // Six club doors by intent — lifestyle club IA (not a travel terminal).
-  const MENU_HOME = { id: 'home', label: 'Home', href: 'index.html', note: 'The club', icon: 'home' };
+  // Six doors by intent — mag IA (dashboard home into the issue).
+  const MENU_HOME = { id: 'home', label: 'Home', href: 'index.html', note: 'The mag', icon: 'home' };
   const MENU_GROUPS = [
     { door: 'SCENE', tag: 'Culture from the street and the strip', links: [
       { id: 'journal', label: 'The Scene', href: 'atlas.html', note: 'Stories, edits & field notes', icon: 'journal' },
@@ -3915,9 +3915,98 @@
     }
   }
 
+  /* ---------------------------------------------------------- mag dashboard
+   * Home cockpit: 363-style panel grid into the issue. Wired only when
+   * [data-dash] is on the page.
+   * -------------------------------------------------------------------- */
+  function mountDash() {
+    const root = $('[data-dash]');
+    if (!root) return;
+    const signal = pageAbort.signal;
+    const issue = C.issue || {};
+    const lead = featureBySlug(issue.lead) || featureBySlug((issue.featured || [])[0]) || features[0];
+    const coverOf = (f) => {
+      if (!f) return '';
+      if (f.poster) return f.poster;
+      if (f.image) return f.image;
+      const g = f.gallery && f.gallery[0];
+      return (g && (g.src || g)) || '';
+    };
+
+    // Issue chip
+    const issueTitle = $('[data-dash-issue-title]', root);
+    if (issueTitle) {
+      issueTitle.textContent = issue.number
+        ? `Issue ${issue.number}${issue.title ? ` · ${issue.title}` : ''}`
+        : (issue.title || 'KIOSK');
+    }
+
+    // About panel media — prefer issue reel poster / lead cover
+    const aboutMedia = $('[data-dash-about-media]', root);
+    if (aboutMedia) {
+      const poster = issue.reelPoster || coverOf(lead) || 'images/garage/andy-q50/01.webp';
+      const slide = (issue.heroSlides || [])[0];
+      if (slide && slide.src && !REDUCED) {
+        aboutMedia.innerHTML = `<video muted loop playsinline autoplay preload="metadata" poster="${esc(slide.poster || poster)}">${slide.webm ? `<source src="${esc(slide.webm)}" type="video/webm">` : ''}<source src="${esc(slide.src)}" type="video/mp4"></video>`;
+      } else {
+        aboutMedia.innerHTML = `<img src="${esc(poster)}" alt="" fetchpriority="high" decoding="async" width="2000" height="1320">`;
+      }
+    }
+    const aboutDek = $('[data-dash-about-dek]', root);
+    if (aboutDek && issue.dek) {
+      // Keep the mag positioning line; issue dek is secondary context only if empty markup.
+    }
+
+    // Story of the Issue
+    const feat = $('[data-dash-feature]', root);
+    if (feat && lead) {
+      feat.href = storyHref(lead);
+      const media = $('[data-dash-feature-media]', feat);
+      const img = coverOf(lead) || 'images/garage/andy-q50/01.webp';
+      if (media) media.innerHTML = `<img src="${esc(img)}" alt="" loading="eager" decoding="async" width="1200" height="1600"${lead.focus ? ` style="object-position:${esc(lead.focus)}"` : ''}>`;
+      const kicker = $('[data-dash-feature-kicker]', feat);
+      const title = $('[data-dash-feature-title]', feat);
+      const sub = $('[data-dash-feature-sub]', feat);
+      if (kicker) kicker.textContent = `Story of the Issue · ${formatLabel(lead)}`;
+      if (title) title.textContent = lead.title || featureName(lead) || 'Featured';
+      if (sub) sub.textContent = [featureName(lead), place(lead)].filter(Boolean).join(' · ') || (lead.tagline || '');
+    }
+
+    // Door photos from featured stories when available
+    const sceneDoor = $('[data-dash-door="scene"] .k-dash__media', root);
+    const cutsDoor = $('[data-dash-door="cuts"] .k-dash__media', root);
+    const sceneStory = featureBySlug((issue.featured || [])[1]) || features[1] || lead;
+    const cutsStory = featureBySlug((issue.featured || [])[2]) || features.find((f) => f.format === 'film') || features[2];
+    if (sceneDoor && sceneStory) {
+      const src = coverOf(sceneStory);
+      if (src) sceneDoor.innerHTML = `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" width="1200" height="800">`;
+    }
+    if (cutsDoor && cutsStory) {
+      const src = coverOf(cutsStory);
+      if (src) cutsDoor.innerHTML = `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" width="1200" height="800">`;
+    }
+
+    // Background reel — play when visible
+    const bg = $('[data-dash-bg] video', root);
+    if (bg && !REDUCED) {
+      const io = new IntersectionObserver(([en]) => {
+        if (en.isIntersecting) bg.play().catch(() => {});
+        else bg.pause();
+      }, { threshold: 0.2 });
+      io.observe(root);
+      signal.addEventListener('abort', () => io.disconnect());
+    }
+  }
+
   function pageHome() {
     const issue = C.issue || {};
     const lead = featureBySlug(issue.lead) || features[0];
+
+    // Mag dashboard home (preferred). Legacy globe/stream mounts only if markup is present.
+    if ($('[data-dash]')) {
+      mountDash();
+      return;
+    }
     if (!lead) return;
 
     mountGlobeHero();
@@ -3938,7 +4027,6 @@
         ${featureMedia(lead, { meta: '' })}
       </a>
       <a class="k-bar" href="atlas.html">Enter the Scene<span class="k-arrow">${icon.arrow}</span></a>`);
-    // Latest stories: the same rail (and card size) as the departments, with a type filter
     const railEl = mount('garage-rail');
     const renderRail = (type) => {
       const list = features.filter((f) => type === 'all' || f.type === type);
@@ -3947,7 +4035,7 @@
       else {
         track.innerHTML = list.map(featureCard).join('');
         track.scrollLeft = 0;
-        track.dispatchEvent(new Event('scroll'));   // re-measure the arrows and progress bar
+        track.dispatchEvent(new Event('scroll'));
       }
       reveal(railEl);
     };
@@ -3964,7 +4052,6 @@
       }
     }
 
-    // Films
     const films = features.filter((f) => (f.media || []).includes('film'));
     const filmLead = films[0];
     if (filmLead) {
@@ -3982,15 +4069,12 @@
     }
     fillVimeo('films-vimeo');
 
-    // Magazine: departments rail + mosaic board
     fill('departments', railShell(departmentsHtml(), 'Departments', 'k-hscroll-wrap--depts'));
     fillMosaic('home-mosaic', mosaicItems(null, 24), { label: 'The Mosaic' });
 
-    // Radio
     const radio = fill('radio', radioBlock((C.mixes || [])[0] && C.mixes[0].slug));
     bindRadio(radio);
 
-    // Shop preview — the newest physical drop
     const picks = (C.products || [])
       .filter((p) => !['mixes', 'films', 'luts'].includes(p.category))
       .slice().sort((a, b) => (lifeOf(b, 0).length > 0) - (lifeOf(a, 0).length > 0) || String(b.added || '').localeCompare(String(a.added || '')))

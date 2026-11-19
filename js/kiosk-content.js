@@ -42,7 +42,7 @@ window.KIOSK_CONTENT = {
   issue: {
     number: '01',
     title: 'Hudson Line',
-    dek: 'Issue 01 from the club: Andy’s Q50, Moses’s R1M and a Honda F4i in the shop. Action, motorsports, street — scored in phonk.',
+    dek: 'Issue 01 of the mag: Andy’s Q50, Moses’s R1M and a Honda F4i in the shop. Travel, action, motorsports, street — scored in phonk.',
     // Optional looping hero reel (muted, autoplay). Empty → lead story's cover image.
     reel: 'videos/kiosk-reel.mp4',              // full-screen cover video (muted loop)
     reelWebm: 'videos/kiosk-reel.webm',

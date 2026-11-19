@@ -1,0 +1,425 @@
+/* ==========================================================================
+   KIOSK — Mag dashboard home
+   Full-viewport panel grid (cockpit) into the magazine.
+   Palette stays graphite / bone / glass; --signal only for live radio.
+   ========================================================================== */
+
+.k-dash-page {
+  --dash-gap: 4px;
+  --dash-pad: clamp(10px, 1.4vw, 16px);
+  --dash-r: 12px;
+}
+
+.k-dash-page #main {
+  padding: 0;
+  max-width: none;
+}
+
+.k-dash {
+  position: relative;
+  isolation: isolate;
+  min-height: calc(100dvh - var(--nav-h, 76px));
+  padding:
+    calc(var(--nav-h, 76px) + var(--dash-pad))
+    var(--dash-pad)
+    calc(var(--dash-pad) + max(10px, env(safe-area-inset-bottom)));
+  display: flex;
+  flex-direction: column;
+}
+
+.k-dash__bg {
+  position: absolute;
+  inset: -3rem;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.22;
+  filter: saturate(0.7) brightness(0.55);
+}
+.k-dash__bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(12, 12, 12, 0.55), rgba(12, 12, 12, 0.92));
+}
+.k-dash__bg video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.k-dash__grid {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: grid;
+  gap: var(--dash-gap);
+  grid-template-columns: 1fr;
+  grid-auto-rows: minmax(140px, auto);
+  min-height: 0;
+}
+
+/* ------------------------------------------------------------ panels */
+
+.k-dash__panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  border-radius: var(--dash-r);
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--ink, #f2f0eb);
+  text-decoration: none;
+  min-height: 160px;
+  transform: translateZ(0);
+  transition:
+    border-color 0.35s var(--ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    background 0.35s var(--ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.k-dash__panel:hover,
+.k-dash__panel:focus-visible {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+.k-dash__panel:focus-visible {
+  outline: 1.5px solid var(--bone, #f2f0eb);
+  outline-offset: 3px;
+}
+
+.k-dash__media {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+.k-dash__media img,
+.k-dash__media video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transform: scale(1.04);
+  transition: transform 0.7s var(--ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.k-dash__panel:hover .k-dash__media img,
+.k-dash__panel:hover .k-dash__media video,
+.k-dash__panel:focus-visible .k-dash__media img,
+.k-dash__panel:focus-visible .k-dash__media video {
+  transform: scale(1.1);
+}
+
+.k-dash__shade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(90deg, rgba(8, 8, 9, 0.78) 0%, rgba(8, 8, 9, 0.35) 48%, rgba(8, 8, 9, 0.15) 100%),
+    linear-gradient(0deg, rgba(8, 8, 9, 0.55), transparent 55%);
+  transition: opacity 0.35s var(--ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.k-dash__shade--top {
+  background:
+    linear-gradient(180deg, rgba(8, 8, 9, 0.82) 0%, rgba(8, 8, 9, 0.2) 42%, transparent 70%),
+    linear-gradient(0deg, rgba(8, 8, 9, 0.35), transparent 40%);
+}
+.k-dash__panel:hover .k-dash__shade {
+  opacity: 0.92;
+}
+
+.k-dash__badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: var(--bone, #f2f0eb);
+  color: var(--bone-ink, #0d0d0e);
+}
+.k-dash__badge svg { width: 15px; height: 15px; }
+.k-dash__badge--ghost {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  backdrop-filter: blur(8px);
+}
+.k-dash__badge--live {
+  gap: 0;
+  background: rgba(12, 12, 12, 0.72);
+  color: var(--ink, #f2f0eb);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.k-dash__badge--live .k-live {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  width: 6px;
+  height: 6px;
+}
+
+.k-dash__copy {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: clamp(14px, 2vw, 22px);
+  max-width: 36rem;
+}
+.k-dash__copy--top {
+  justify-content: flex-start;
+  height: 100%;
+  max-width: none;
+}
+
+.k-dash__brand {
+  font-family: var(--f-sans, 'General Sans', system-ui, sans-serif);
+  font-size: clamp(2.6rem, 7vw, 4.6rem);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 0.9;
+}
+.k-dash__title {
+  font-size: clamp(1.55rem, 3.6vw, 2.85rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  max-width: 12ch;
+}
+.k-dash__title--md {
+  font-size: clamp(1.45rem, 2.6vw, 2.15rem);
+  max-width: 10ch;
+}
+.k-dash__dek {
+  font-size: clamp(0.78rem, 1.1vw, 0.92rem);
+  line-height: 1.45;
+  color: rgba(242, 240, 235, 0.82);
+  max-width: 38ch;
+}
+.k-dash__kicker {
+  font-family: var(--f-mono, ui-monospace, monospace);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(242, 240, 235, 0.7);
+}
+.k-dash__feature-title {
+  display: block;
+  margin-top: 6px;
+  font-size: clamp(1.15rem, 2vw, 1.55rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.k-dash__feature-sub {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.85rem;
+  color: rgba(242, 240, 235, 0.65);
+}
+.k-dash__go {
+  display: inline-flex;
+  width: 1em;
+  height: 1em;
+  color: rgba(242, 240, 235, 0.9);
+  transition: color 0.3s var(--ease, cubic-bezier(0.22, 1, 0.36, 1)), transform 0.35s var(--ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.k-dash__go svg { width: 100%; height: 100%; }
+.k-dash__panel:hover .k-dash__go {
+  color: var(--ink, #f2f0eb);
+  transform: translate(2px, -2px);
+}
+
+/* ------------------------------------------------------------ utils */
+
+.k-dash__utils {
+  display: flex;
+  gap: var(--dash-gap);
+  min-height: 56px;
+}
+.k-dash__chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--dash-r);
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--ink, #f2f0eb);
+  text-decoration: none;
+  transition: border-color 0.3s ease, color 0.3s ease;
+}
+.k-dash__chip:hover,
+.k-dash__chip:focus-visible {
+  border-color: rgba(255, 255, 255, 0.28);
+}
+.k-dash__chip--social {
+  width: 56px;
+  flex: 0 0 56px;
+}
+.k-dash__chip--social svg { width: 18px; height: 18px; }
+.k-dash__chip--issue {
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  padding: 10px 14px;
+  text-align: left;
+}
+.k-dash__chip-kicker {
+  font-family: var(--f-mono, ui-monospace, monospace);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(242, 240, 235, 0.55);
+}
+.k-dash__chip--issue strong {
+  font-weight: 560;
+  font-size: 0.95rem;
+  letter-spacing: -0.01em;
+}
+
+/* ------------------------------------------------------------ CTAs */
+
+.k-dash__panel--cta {
+  justify-content: space-between;
+  min-height: 132px;
+  padding: 14px;
+  background: rgba(10, 10, 12, 0.72);
+}
+.k-dash__panel--cta .k-dash__badge {
+  position: static;
+  align-self: flex-end;
+}
+.k-dash__panel--cta .k-dash__go {
+  margin-top: auto;
+}
+.k-dash__cta-label {
+  display: block;
+  max-width: 9ch;
+  font-size: clamp(1.05rem, 1.6vw, 1.35rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.k-dash__panel--cta:hover {
+  background: rgba(18, 18, 20, 0.88);
+}
+
+/* ------------------------------------------------------------ dispatch */
+
+.k-dash-dispatch {
+  padding: clamp(48px, 8vw, 96px) 0;
+  position: relative;
+  z-index: 1;
+}
+
+/* ------------------------------------------------------------ motion */
+
+@keyframes k-dash-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.k-dash__panel,
+.k-dash__utils {
+  animation: k-dash-in 0.7s var(--ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+.k-dash__panel--about { animation-delay: 0.04s; }
+.k-dash__utils { animation-delay: 0.1s; }
+.k-dash__panel--feature { animation-delay: 0.14s; }
+.k-dash__panel--door[data-dash-door='scene'] { animation-delay: 0.18s; }
+.k-dash__panel--door[data-dash-door='cuts'] { animation-delay: 0.22s; }
+.k-dash__panel--cta[data-dash-cta='voyagers'] { animation-delay: 0.26s; }
+.k-dash__panel--cta[data-dash-cta='radio'] { animation-delay: 0.3s; }
+.k-dash__panel--cta[data-dash-cta='counter'] { animation-delay: 0.34s; }
+
+html[data-motion='reduced'] .k-dash__panel,
+html[data-motion='reduced'] .k-dash__utils {
+  animation: none;
+}
+html[data-motion='reduced'] .k-dash__media img,
+html[data-motion='reduced'] .k-dash__media video {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .k-dash__panel,
+  .k-dash__utils { animation: none; }
+  .k-dash__media img,
+  .k-dash__media video { transition: none; }
+}
+
+/* ------------------------------------------------------------ tablet+ */
+
+@media (min-width: 760px) {
+  .k-dash__grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: minmax(64px, 0.55fr) minmax(220px, 1.35fr) minmax(180px, 1fr) minmax(140px, 0.85fr);
+    grid-template-areas:
+      "about about about about about about about util util util util util"
+      "about about about about about about about feat feat feat feat feat"
+      "scene scene scene scene cuts cuts cuts feat feat feat feat feat"
+      "scene scene scene scene cuts cuts cuts c1 c1 c2 c2 c3";
+    height: calc(100dvh - var(--nav-h, 76px) - (var(--dash-pad) * 2) - 8px);
+    max-height: 980px;
+  }
+  .k-dash__panel--about { grid-area: about; min-height: 0; }
+  .k-dash__utils { grid-area: util; min-height: 0; }
+  .k-dash__panel--feature { grid-area: feat; min-height: 0; }
+  .k-dash__panel--door[data-dash-door='scene'] { grid-area: scene; min-height: 0; }
+  .k-dash__panel--door[data-dash-door='cuts'] { grid-area: cuts; min-height: 0; }
+  .k-dash__panel--cta[data-dash-cta='voyagers'] { grid-area: c1; }
+  .k-dash__panel--cta[data-dash-cta='radio'] { grid-area: c2; }
+  .k-dash__panel--cta[data-dash-cta='counter'] { grid-area: c3; }
+
+  .k-dash__panel--door {
+    transition: flex-basis 0.45s var(--ease, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+}
+
+@media (min-width: 1100px) {
+  .k-dash {
+    --dash-gap: 5px;
+    --dash-pad: clamp(12px, 1.2vw, 18px);
+  }
+  .k-dash__grid {
+    grid-template-rows: 64px minmax(0, 1.55fr) minmax(0, 1.05fr) minmax(0, 0.9fr);
+  }
+  .k-dash__brand { font-size: clamp(3.2rem, 5.2vw, 5rem); }
+}
+
+/* Mobile: CTA trio in a row; utils after about */
+@media (max-width: 759px) {
+  .k-dash {
+    min-height: auto;
+    padding-bottom: calc(var(--dash-pad) + max(12px, env(safe-area-inset-bottom)) + var(--tabbar-h, 0px));
+  }
+  .k-dash__panel--about { min-height: min(58svh, 420px); }
+  .k-dash__panel--feature { min-height: 320px; }
+  .k-dash__utils { order: 2; }
+  .k-dash__panel--feature { order: 3; }
+  .k-dash__panel--door[data-dash-door='scene'] { order: 4; }
+  .k-dash__panel--door[data-dash-door='cuts'] { order: 5; }
+  .k-dash__grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+  .k-dash__panel--about,
+  .k-dash__utils,
+  .k-dash__panel--feature,
+  .k-dash__panel--door {
+    grid-column: 1 / -1;
+  }
+  .k-dash__panel--cta {
+    min-height: 148px;
+  }
+}
+
+/* Light theme: keep cinematic panels dark (photo surfaces) */
+html[data-theme='light'] .k-dash__panel,
+html[data-theme='light'] .k-dash__chip {
+  color: #f2f0eb;
+}

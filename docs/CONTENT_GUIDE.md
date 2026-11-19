@@ -2,7 +2,7 @@
 
 How to publish films, photo stories, interviews, radio playlists and products on the KIOSK Glass site.
 
-**Positioning:** KIOSK is a **lifestyle club** for action sports, motorsports, street culture, film and sound — dark-by-default, Forge-style scroll theater on the home page. Membership is **Voyagers** (`members.html`).
+**Positioning:** KIOSK is a **digital underground travel · action sport · lifestyle magazine** — dark-by-default, with a cockpit-style dashboard home into Scene, Cuts, Frequency, Machines and the Counter. Membership is **Voyagers** (`members.html`).
 
 Everything lives in **one file: `js/kiosk-content.js`**. There's no CMS and no build step. Edit the file, add your media, commit, and Cloudflare Pages deploys it.
 
