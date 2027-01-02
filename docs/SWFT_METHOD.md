@@ -38,7 +38,7 @@ Target after 28 days: ______
 
 | Stage | On the kiosk |
 |---|---|
-| Get seen | Films, stories and the STEEZ! wardrobe link to the shop; share `/kiosk?item=` links |
+| Get seen | Films, stories and the SWFT SNOW wardrobe link to the shop; share `/kiosk?item=` links |
 | Get chosen | Picking a piece up in 3D |
 | Get booked | The bag, or the partner's checkout |
 | Get them back | *Notify me* and the Dispatch; Back office › Demand says what to make next |
