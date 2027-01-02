@@ -16,4 +16,4 @@
 - **Google Analytics:** `view_item`, `add_to_cart`, `begin_checkout`, `partner_checkout`, `partner_store_linked`.
 - **three.js** is a cut-down copy in `js/vendor/three/`; `entry.mjs` there says how to rebuild it.
 
-The STEEZ! game draws its wardrobe from the same two files, so keep product ids stable.
+The SWFT SNOW game draws its wardrobe from the same two files, so keep product ids stable.

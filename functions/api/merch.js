@@ -1,7 +1,7 @@
 /**
  * GET /api/merch: what's on the counter right now, for our other projects.
  *
- * The STEEZ! ski game (SWFTstudios/Ski-DIN-Calculator, src/kiosk.js) reads
+ * The SWFT SNOW ski game (SWFTstudios/Ski-DIN-Calculator, src/kiosk.js) reads
  * this so KIOSK pieces in its wardrobe show the right "On sale" or "Coming
  * soon", and leave the rack when they're taken off js/kiosk-content.js.
  * Public catalogue facts only, and only our own label (not partner stores).
