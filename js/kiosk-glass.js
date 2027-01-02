@@ -277,6 +277,7 @@
     ] },
     { door: 'COUNTER', tag: 'Drops, rares, partners', links: [
       { id: 'vault', label: 'Shop', href: 'vault.html', note: 'Supply', icon: 'shop' },
+      { id: 'kiosk3d', label: 'The Kiosk in 3D', href: 'kiosk.html', note: 'Walk the stalls', icon: 'shop' },
       { id: 'hunt', label: 'Lost & Found', href: 'lost-and-found.html', note: 'Rare finds', icon: 'pin' },
       { id: 'store', label: 'Stores', href: 'store.html', note: 'Partner stores', icon: 'store' },
     ] },
@@ -495,7 +496,7 @@
             <p class="k-lede k-mt-s">A lifestyle club for action sports, motorsports, street culture, film and sound. Members, drops and rare finds — only at the kiosk.</p>
           </div>
           <div><h4>The Club</h4><ul><li><a href="atlas.html">The Scene</a></li><li><a href="archive.html">The Journal</a></li><li><a href="gallery.html">Gallery</a></li><li><a href="films.html">Films</a></li><li><a href="radio.html">Radio</a></li><li><a href="the-garage.html">The Garage</a></li><li><a href="members.html">Voyagers</a></li></ul></div>
-          <div><h4>Counter</h4><ul><li><a href="vault.html?c=quotes">Words to wear</a></li><li><a href="vault.html?c=travel">Travel goods</a></li><li><a href="lost-and-found.html">Lost &amp; Found</a></li><li><a href="vault.html?c=apparel">Apparel</a></li><li><a href="vault.html?c=skate">Skate</a></li><li><a href="vault.html?c=accessories">Accessories</a></li><li><a href="vault.html?c=luts">LUT packs</a></li><li><a href="store.html">Partner stores</a></li><li><a href="partner.html">Partner Hub</a></li></ul></div>
+          <div><h4>Counter</h4><ul><li><a href="kiosk.html">The Kiosk in 3D</a></li><li><a href="vault.html?c=quotes">Words to wear</a></li><li><a href="vault.html?c=travel">Travel goods</a></li><li><a href="lost-and-found.html">Lost &amp; Found</a></li><li><a href="vault.html?c=apparel">Apparel</a></li><li><a href="vault.html?c=skate">Skate</a></li><li><a href="vault.html?c=accessories">Accessories</a></li><li><a href="vault.html?c=luts">LUT packs</a></li><li><a href="store.html">Partner stores</a></li><li><a href="partner.html">Partner Hub</a></li></ul></div>
           <div><h4>KIOSK</h4><ul><li><a href="about.html">About</a></li><li><a href="contact.html">Contact</a></li><li><a href="faq.html">FAQ</a></li><li><a href="shipping-returns.html">Shipping + Returns</a></li><li><a href="https://www.instagram.com/onlyatthekiosk" target="_blank" rel="noopener noreferrer">Instagram</a></li></ul></div>
         </div>
         <div class="k-footer__mark" aria-hidden="true"><span class="k-rk">K</span>IOSK</div>

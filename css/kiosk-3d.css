@@ -1,0 +1,75 @@
+/* KIOSK — the 3D kiosk (kiosk.html, js/kiosk-3d.js). The street is always
+   night, so what sits on it keeps its own colours in day mode. */
+.k-k3-stage { position: relative; height: 100svh; min-height: 540px; background: #07090d; color: #f2f0eb; overflow: hidden; }
+.k-k3-stage canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; outline: none; opacity: 0; transition: opacity 0.9s; }
+.is-ready .k-k3-stage canvas { opacity: 1; }
+.k-k3-stage canvas:focus-visible { box-shadow: inset 0 0 0 2px #ff5b23; }
+.k-k3-wait { position: absolute; inset: 0; display: grid; place-items: center; color: rgba(242, 240, 235, 0.7); pointer-events: none; }
+.is-ready .k-k3-wait, .is-flat .k-k3-wait { display: none; }
+
+.k-k3-bar { position: absolute; left: 50%; bottom: 24px; translate: -50% 0; width: min(560px, calc(100% - 32px)); display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 6px 12px; align-items: center; text-align: center; transition: opacity 0.3s; }
+.k-k3-bar > button { display: grid; place-items: center; width: 48px; height: 48px; color: inherit; border: 1px solid rgba(255, 255, 255, 0.28); background: rgba(7, 9, 13, 0.6); }
+.k-k3-bar > button:hover:not(:disabled) { background: #f2f0eb; color: #0c0c0c; }
+.k-k3-bar > button:disabled { opacity: 0.3; }
+.k-k3-bar svg { width: 20px; }
+.k-k3-bar p { margin: 0; text-shadow: 0 1px 12px #07090d; }
+.k-k3-bar [data-k3-title] { font-family: var(--f-serif); font-size: clamp(24px, 2.4vw, 32px); line-height: 1.05; }
+.k-k3-bar [data-k3-sub] { margin-top: 4px; font-size: 13.5px; color: rgba(242, 240, 235, 0.72); }
+.k-k3-stalls { grid-column: 1 / -1; display: flex; justify-content: center; }
+.k-k3-stalls button { flex: 0 1 32px; height: 24px; padding: 0 3px; }
+.k-k3-stalls button::before { content: ''; display: block; height: 2px; background: rgba(255, 255, 255, 0.28); transition: background 0.2s; }
+.k-k3-stalls button:hover::before { background: #fff; }
+.k-k3-stalls button[aria-current]::before { background: #ff5b23; height: 3px; }
+.is-held .k-k3-bar { opacity: 0; visibility: hidden; }
+
+.k-k3-panel { position: absolute; z-index: 2; right: clamp(20px, 3vw, 48px); top: 50%; translate: 0 -50%; width: min(380px, 42vw); max-height: calc(100% - var(--nav-h) - 60px); overflow: auto; overscroll-behavior: contain; display: grid; gap: 16px; padding: 28px; background: rgba(246, 242, 232, 0.985); color: #121212; animation: k3in 0.4s both; }
+.k-k3-panel[hidden] { display: none; }
+@keyframes k3in { from { opacity: 0; transform: translateY(16px); } }
+.k-k3-panel h2 { margin: 0; padding-right: 8px; font-family: var(--f-serif); font-weight: 400; font-size: clamp(32px, 3vw, 42px); line-height: 1; outline: none; }
+.k-k3-panel p { margin: 0; }
+.k-k3-from { font-size: 14px; color: #5d574b; padding-right: 48px; }
+.k-k3-price { font-size: 20px; font-weight: 500; }
+.k-k3-price span { margin-left: 8px; font-size: 14px; font-weight: 400; color: #5d574b; }
+.k-k3-text { font-size: 15px; line-height: 1.5; color: #3b372f; }
+.k-k3-close { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 44px; height: 44px; color: inherit; }
+.k-k3-close svg { width: 24px; }
+.k-k3-set { display: flex; flex-wrap: wrap; gap: 8px; }
+.k-k3-chip { display: inline-flex; align-items: center; gap: 8px; min-width: 44px; min-height: 44px; justify-content: center; padding: 8px 14px; font-size: 14px; color: inherit; border: 1px solid #bdb5a3; }
+.k-k3-chip:hover:not(:disabled) { border-color: #121212; }
+.k-k3-chip[aria-pressed='true'] { border-color: #121212; box-shadow: inset 0 0 0 1px #121212; }
+.k-k3-chip:disabled { color: #8c8474; text-decoration: line-through; }
+.k-k3-chip i { width: 16px; height: 16px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25); }
+.k-k3-panel .k-btn { justify-content: center; width: 100%; min-height: 52px; background: #121212; color: #f6f2e8; border-color: #121212; }
+.k-k3-panel .k-btn:hover:not(:disabled) { background: #ff5b23; border-color: #ff5b23; color: #121212; }
+.k-k3-panel .k-btn:disabled { opacity: 0.45; }
+.k-k3-fine { font-size: 13.5px; line-height: 1.5; color: #5d574b; }
+.k-k3-fine a, .k-k3-fine button { color: #121212; text-decoration: underline; text-underline-offset: 3px; font-size: inherit; }
+.k-k3-panel :focus-visible:not(h2) { outline: 2px solid #ff5b23; outline-offset: 2px; }
+
+@media (max-width: 760px), (max-aspect-ratio: 95/100) {
+  .k-k3-bar { bottom: calc(92px + env(safe-area-inset-bottom)); }
+  .k-k3-panel { left: 0; right: 0; top: auto; bottom: 0; translate: none; width: auto; max-height: 58%; gap: 12px; padding: 20px 20px calc(24px + env(safe-area-inset-bottom)); }
+  /* a piece in hand needs the whole bottom edge */
+  body:has(.is-held) .k-tabbar { opacity: 0; visibility: hidden; }
+}
+
+.k-k3-all { padding-block: clamp(56px, 8vw, 110px); display: grid; gap: clamp(28px, 4vw, 52px); }
+.k-k3-all > header { display: grid; gap: 16px; max-width: 46em; }
+.k-k3-all h2 { margin: 0; font-family: var(--f-serif); font-weight: 400; font-size: calc(clamp(38px, 5vw, 68px) * var(--type, 1)); line-height: 1; }
+.k-k3-all .k-lede a { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+.k-k3-list { columns: 300px auto; column-gap: clamp(28px, 4vw, 56px); }
+.k-k3-list section { break-inside: avoid; margin-bottom: 40px; }
+.k-k3-list h3 { margin: 0 0 8px; font-family: var(--f-serif); font-weight: 400; font-size: calc(26px * var(--type, 1)); }
+.k-k3-list p { margin: 0 0 8px; color: var(--ink-2); font-size: 14px; }
+.k-k3-list p a { text-decoration: underline; text-underline-offset: 3px; }
+.k-k3-list ul { margin: 0; padding: 0; list-style: none; }
+.k-k3-list li { border-top: 1px solid var(--line-2); }
+.k-k3-list li button { display: flex; justify-content: space-between; gap: 16px; width: 100%; min-height: 44px; align-items: center; text-align: left; color: var(--ink); font-size: calc(15px * var(--type, 1)); }
+.k-k3-list li button:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.k-k3-list li b { font-weight: 500; }
+.k-k3-list li span { flex: none; color: var(--ink-2); }
+/* no WebGL: the list is the shop, and the panel floats over it */
+.is-flat .k-k3-stage { height: auto; min-height: 0; padding-top: calc(var(--nav-h) + 40px); }
+.is-flat .k-k3-stage canvas, .is-flat .k-k3-bar { display: none; }
+.is-flat .k-k3-panel { position: fixed; z-index: 20; }
+@media (prefers-reduced-motion: reduce) { .k-k3-panel { animation: none; } .k-k3-stage canvas { transition: none; } }

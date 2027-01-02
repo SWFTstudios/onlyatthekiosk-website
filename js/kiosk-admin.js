@@ -1,6 +1,6 @@
 /**
- * KIOSK back office (admin.html): orders to pack and ship, stock, buyers and
- * demand. Talks to /api/admin/* (ADMIN_EMAILS only); signs in with the same
+ * KIOSK back office (admin.html): orders to pack and ship, stock, buyers,
+ * demand and partners (approve them, and the checkouts to bill a share from). Talks to /api/admin/* (ADMIN_EMAILS only); signs in with the same
  * emailed code as member accounts (/api/auth/code, /api/auth/verify).
  */
 (function () {
@@ -17,7 +17,7 @@
   const country = (() => { let dn = null; try { dn = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) { /* old browser */ } return (c) => (c && dn ? dn.of(c) : c || ''); })();
   const STATUSES = ['unfulfilled', 'packed', 'shipped', 'delivered', 'cancelled'];
 
-  const state = { tab: 'overview', summary: null, orders: [], filter: 'open', q: '', stock: [] };
+  const state = { tab: 'overview', summary: null, orders: [], filter: 'open', q: '', stock: [], partners: null };
 
   function toast(text) {
     const t = document.createElement('div');
@@ -194,6 +194,28 @@
       ${d.length ? table(['Product', 'Size', 'Colour', 'Waiting', 'Status'], d.map((r) => [esc(r.title), esc(r.size || 'any'), esc(r.colour || 'any'), num(r.count), esc(r.status || '')])) : '<p class="a-muted">No signups yet.</p>'}`;
   }
 
+  /* -------------------------------------------------------------- partners */
+
+  const cash = (amount, cur) => (amount == null ? '—' : money(Math.round(amount * 100), cur));
+
+  function renderPartners() {
+    const { partners, trips } = state.partners;
+    const LABEL = { pending: 'To review', live: 'Live', paused: 'Paused' };
+    view.innerHTML = `
+      <div class="a-row"><h1>Partners</h1><span class="a-spacer"></span><a class="a-btn a-btn--sm" href="/partner" target="_blank" rel="noopener">Partner Hub</a></div>
+      ${partners.length ? table(['Partner', 'Store', 'Pieces', 'Checkouts, 30 days', 'Status', ''], partners.map((p) => [
+        `<a href="/partner?p=${encodeURIComponent(p.handle)}" target="_blank" rel="noopener">${esc(p.name)}</a> <span class="a-pill">${esc(p.kind)}</span><br><span class="a-muted">${esc(p.tagline || '')}</span>${p.email ? `<br><a class="a-muted" href="mailto:${esc(p.email)}">${esc(p.email)}</a>` : ''}`,
+        p.domain ? `${esc(p.domain)}<br><span class="a-muted">${p.shopStatus === 'linked' ? 'Linked' : 'Not linked yet'}</span>` : (/^https?:/.test(p.website || '') ? `<a href="${esc(p.website)}" target="_blank" rel="noopener noreferrer">Website</a>` : '—'),
+        num(p.pieces), num(p.checkouts), `<span class="a-pill">${esc(LABEL[p.status] || p.status)}</span>`,
+        p.status === 'live' ? `<button class="a-btn a-btn--sm" type="button" data-partner="${esc(p.handle)}" data-to="paused">Pause</button>` : `<button class="a-btn a-btn--sm a-btn--solid" type="button" data-partner="${esc(p.handle)}" data-to="live">${p.status === 'paused' ? 'Put back' : 'Approve'}</button>`,
+      ])) : '<p class="a-muted">No partners yet. Share the Partner Hub with a store you’d like at the kiosk.</p>'}
+      <h2>Sent to partner checkouts</h2>
+      <p class="a-muted">Every “Buy” on a partner’s piece. It isn’t a sale until they pay: ask the partner for the orders marked “Sold via: Only at the Kiosk” and match the code (<code>kiosk_click</code> on the order) to bill your share.</p>
+      ${trips.length ? table(['When', 'Partner', 'Piece', 'Price', 'From', 'Code'], trips.map((t) => [
+        esc(when(t.at)), esc(t.partner), `${esc(t.quantity)} × ${esc(t.title)}${t.variant ? ` <span class="a-muted">${esc(t.variant)}</span>` : ''}`, num(cash(t.price, t.currency)), esc(country(t.country)), `<code>${esc(t.click)}</code>`,
+      ])) : '<p class="a-muted">None yet.</p>'}`;
+  }
+
   /* ------------------------------------------------------------- the shell */
 
   async function show(tab) {
@@ -202,6 +224,7 @@
     try {
       if (tab === 'orders') { await loadOrders(); renderOrders(); return; }
       if (tab === 'stock') { state.stock = (await api('/api/admin/inventory')).items || []; renderStock(); return; }
+      if (tab === 'partners') { state.partners = await api('/api/admin/partners'); renderPartners(); return; }
       state.summary = await api('/api/admin/summary');
       const badge = $('[data-ship-count]');
       badge.hidden = !state.summary.toShip; badge.textContent = state.summary.toShip;
@@ -220,6 +243,12 @@
       if (go) { e.preventDefault(); show(go.dataset.go); return; }
       const f = e.target.closest('[data-filter]');
       if (f) { state.filter = f.dataset.filter; show('orders'); return; }
+      const p = e.target.closest('[data-partner]');
+      if (p) {
+        p.disabled = true;
+        try { state.partners = await api('/api/admin/partners', { method: 'POST', body: JSON.stringify({ handle: p.dataset.partner, status: p.dataset.to }) }); renderPartners(); toast(p.dataset.to === 'live' ? 'They’re live' : 'Paused'); } catch (err) { toast(err.message); p.disabled = false; }
+        return;
+      }
       const copy = e.target.closest('[data-copy]');
       if (copy) { navigator.clipboard.writeText(copy.dataset.copy).then(() => toast('Address copied')).catch(() => toast('Couldn’t copy')); return; }
       if (e.target.closest('[data-signout]')) signOut();

@@ -12,6 +12,11 @@ import { json, error, handleOptions, withCors, rateLimit } from '../../_lib/http
 import { requireSession, randomToken } from '../../_lib/session.js';
 import { cleanProduct, readPartner, MAX_PRODUCTS } from '../../_lib/partner.js';
 
+const fromShopify = async (env, uid, id) => {
+  const row = await env.DB.prepare('SELECT * FROM partner_products WHERE id = ? AND user_id = ?').bind(id, uid).first();
+  return !!row && row.source === 'shopify';
+};
+
 export async function onRequest(context) {
   const { request, env } = context;
   if (request.method === 'OPTIONS') return handleOptions(request);
@@ -28,6 +33,7 @@ export async function onRequest(context) {
 
     if (request.method === 'DELETE') {
       const id = new URL(request.url).searchParams.get('id') || '';
+      if (await fromShopify(env, uid, id)) return fail('Take it out of your kiosk collection in Shopify, or hide it here.', 409);
       await env.DB.prepare('DELETE FROM partner_products WHERE id = ? AND user_id = ?').bind(id.slice(0, 64), uid).run();
       return withCors(json(await readPartner(env, uid)), request);
     }
@@ -58,6 +64,11 @@ export async function onRequest(context) {
       ).bind(randomToken(10), uid, p.title, p.description, p.price, p.currency, p.url, p.image, p.status, (n && n.n) || 0).run();
     } else {
       const id = typeof body.id === 'string' ? body.id.slice(0, 64) : '';
+      // Shopify is where a linked piece is edited; here it can only be shown or hidden
+      if (await fromShopify(env, uid, id)) {
+        await env.DB.prepare(`UPDATE partner_products SET status = ?, updated_at = datetime('now') WHERE id = ? AND user_id = ?`).bind(p.status, id, uid).run();
+        return withCors(json(await readPartner(env, uid)), request);
+      }
       const res = await env.DB.prepare(
         `UPDATE partner_products SET title = ?, description = ?, price = ?, currency = ?, url = ?, image = ?, status = ?, updated_at = datetime('now')
          WHERE id = ? AND user_id = ?`
