@@ -135,7 +135,7 @@
     // The wordmark stacked letter over letter, first K backwards (Wordmark Stack Tee)
     stack: (ink) => {
       const at = `text-anchor="middle" font-family="${SANS}" font-weight="700" font-size="58" fill="${ink}"`;
-      return `<text transform="translate(0 -72) scale(-1.12 1)" ${at}>K</text>${['I', 'O', 'S', 'K'].map((l, i) => `<text transform="translate(0 ${-72 + (i + 1) * 47}) scale(1.12 1)" ${at}>${l}</text>`).join('')}`;
+      return `<text transform="translate(0 -38) scale(-1.12 1)" ${at}>K</text>${['I', 'O', 'S', 'K'].map((l, i) => `<text transform="translate(0 ${-38 + (i + 1) * 47}) scale(1.12 1)" ${at}>${l}</text>`).join('')}`;
     },
 
     // Departures-board type (Terminal Code Tee), one setting per colourway
