@@ -94,6 +94,7 @@ export function cleanProduct(raw) {
   };
 }
 
+const list = (s) => { try { const v = JSON.parse(s || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
 const parse = (s) => { try { return JSON.parse(s || '{}'); } catch (e) { return {}; } };
 
 /** Row → API shape (the owner's view). */
@@ -110,13 +111,21 @@ export function productOut(row) {
   return {
     id: row.id, title: row.title, description: row.description, price: row.price, currency: row.currency,
     url: row.url, image: row.image, status: row.status, sort: row.sort, updatedAt: row.updated_at,
+    source: row.source || 'manual', variants: list(row.variants), model: row.model || '',
   };
 }
 
+/** The linked Shopify store, as its partner sees it. */
+export const shopOut = (row) => (row ? {
+  domain: row.domain, code: row.code, name: row.name, status: row.status, error: row.error, syncedAt: row.synced_at,
+} : null);
+
 export async function readPartner(env, userId) {
-  const [p, list] = await Promise.all([
+  const [p, rows, shop] = await Promise.all([
     env.DB.prepare('SELECT * FROM partners WHERE user_id = ?').bind(userId).first(),
     env.DB.prepare('SELECT * FROM partner_products WHERE user_id = ? ORDER BY sort, created_at').bind(userId).all(),
+    // null until migration 0009 is applied: the rest of the hub works without it
+    env.DB.prepare('SELECT * FROM partner_shops WHERE user_id = ?').bind(userId).first().catch(() => null),
   ]);
-  return { partner: partnerOut(p), products: p ? (list.results || []).map(productOut) : [] };
+  return { partner: partnerOut(p), products: p ? (rows.results || []).map(productOut) : [], shop: p ? shopOut(shop) : null };
 }

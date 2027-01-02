@@ -916,6 +916,13 @@ html[data-motion='reduced'] .k-ed-hero__cue i::after { animation: none; }
 
 /* Pieces */
 .k-ph-listhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.k-ph-shoplink { display: grid; gap: 16px; padding: clamp(18px, 2.4vw, 28px); border: 1px solid var(--line-2); }
+.k-ph-shoplink h3 { font-family: var(--f-serif); font-weight: 400; font-size: calc(clamp(26px, 2.6vw, 36px) * var(--type, 1)); line-height: 1.05; }
+.k-ph-shoplink > .k-small { max-width: 56ch; }
+.k-ph-shoplink__row { display: grid; gap: 12px; align-items: end; }
+@media (min-width: 700px) { .k-ph-shoplink__row { grid-template-columns: minmax(0, 1fr) auto; } }
+.k-ph-shoplink .k-ph-msg:empty { display: none; }
+.k-ph-code { padding: 2px 8px; font-size: 1em; background: var(--bg-3); user-select: all; white-space: nowrap; }
 .k-ph-form--piece { padding: clamp(18px, 2.4vw, 28px); border: 1px solid var(--line-2); }
 .k-ph-pieces { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line-2); }
 .k-ph-piece { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 10px 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line-2); }

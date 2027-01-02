@@ -71,6 +71,8 @@
   }
 
   const PRINTS = {
+    none: () => '',
+
     wordmark: (ink) => `
       <text x="0" y="-14" text-anchor="middle" font-family="${SANS}" font-size="6.2" letter-spacing="2.6" fill="${ink}" opacity=".8">ONLY AT THE</text>
       ${wordmark(0, 12, 31, -1.6, `font-family="${SANS}" font-weight="600" fill="${ink}"`)}`,

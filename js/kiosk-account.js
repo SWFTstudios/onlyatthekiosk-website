@@ -650,6 +650,10 @@
         variantId,
         quantity: 1,
       });
+      if (typeof window.gtag === 'function') {
+        const unit = Number(product.price) || 0;
+        window.gtag('event', 'add_to_cart', { currency: 'USD', value: unit, items: [{ item_id: product.id, item_name: product.title, item_category: product.category, item_variant: [((product.colorways || [])[cw] || {}).name, size].filter(Boolean).join(' / '), price: unit, quantity: 1 }] });
+      }
       say(quiet ? '' : 'Added to cart.');
       if (!quiet) { toast('Added to cart'); openCartDrawer(); }
       return cart;

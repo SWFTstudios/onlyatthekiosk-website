@@ -6,6 +6,8 @@
 
 import { json, error, handleOptions, withCors } from '../_lib/http.js';
 import { accountsReady } from '../_lib/session.js';
+import { productOut } from '../_lib/partner.js';
+import { refreshStale } from '../_lib/partner-shop.js';
 
 const pub = (r) => ({
   handle: r.handle, kind: r.kind, name: r.name, tagline: r.tagline, bio: r.bio,
@@ -29,8 +31,15 @@ export async function onRequest(context) {
     const products = list.length ? await env.DB.prepare(
       `SELECT * FROM partner_products WHERE status = 'live' AND user_id IN (${list.map(() => '?').join(',')}) ORDER BY sort, created_at`
     ).bind(...list.map((r) => r.user_id)).all() : { results: [] };
+    // Pieces from Shopify only show while the store is linked (no table before migration 0009)
+    const linked = new Set(((await env.DB.prepare(`SELECT user_id FROM partner_shops WHERE status = 'linked'`).all().catch(() => ({}))).results || []).map((r) => r.user_id));
+    if (linked.size && context.waitUntil) context.waitUntil(refreshStale(env).catch((err) => console.warn('partner refresh', err && err.message)));
     const byUser = {};
-    (products.results || []).forEach((p) => { (byUser[p.user_id] = byUser[p.user_id] || []).push({ id: p.id, title: p.title, description: p.description, price: p.price, currency: p.currency, url: p.url, image: p.image }); });
+    (products.results || []).forEach((p) => {
+      if (p.source === 'shopify' && !linked.has(p.user_id)) return;
+      const { status, sort, updatedAt, ...piece } = productOut(p);
+      (byUser[p.user_id] = byUser[p.user_id] || []).push(piece);
+    });
     const partners = list.map((r) => ({ ...pub(r), products: byUser[r.user_id] || [] }));
     return withCors(json({ partners }, 200, { 'Cache-Control': 'public, max-age=120' }), request);
   } catch (err) {

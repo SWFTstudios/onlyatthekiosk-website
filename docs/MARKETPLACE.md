@@ -43,15 +43,17 @@ stores: [
 
 UTM tags record where visits come from but don't enforce payment. For automatic commission, use one of the setups below.
 
-### Getting paid: each store keeps its Shopify, KIOSK takes a share
+### Getting paid: partner checkout, KIOSK bills a share
 
-The site doesn't move money itself. Payments go through Shopify. Choose one of these setups:
+Buyers pay in the partner's own Shopify checkout and the partner ships. KIOSK never holds the money.
 
-1. **Shopify Collective** (simplest when partner stores are on Shopify). The partner lists products to your store. You sell them on your Shopify, the partner ships, and Shopify splits the payout automatically. You set your margin, which is your percentage. Put the imported product's handle in `shopifyHandle` and the Buy button checks out on your store.
-2. **A multi-vendor marketplace app** for Shopify, if partners aren't on Shopify or are outside Collective's regions. These apps handle vendor accounts, commission rates and payouts.
-3. **Link out:** set `href` to the partner's own product page with a referral code, and settle the percentage with the store directly.
+1. **Buy** on a partner's piece goes through `/buy/<piece>`, which records the trip and opens the partner's checkout with that exact option in the cart.
+2. The order in the partner's Shopify shows **Sold via: Only at the Kiosk** and a `kiosk_click` code under Additional details.
+3. **Back office › Partners** lists every trip with its code. A trip isn't a sale until it's paid: at the end of the month, ask each partner for their orders marked *Sold via: Only at the Kiosk*, match the codes, and invoice your share.
 
-Check Shopify's current terms and supported countries before you promise payouts to partners.
+The share isn't written anywhere in the code. Agree it with each partner in writing before you approve them. Because partners report their own orders, this relies on trust; if it grows past a handful of stores, a Shopify app that reads those orders is the next step.
+
+Partners without Shopify can still list pieces by hand with a link; the trip is recorded the same way, but their shop may not keep the code.
 
 ## Lost & Found (pickup-only pieces)
 

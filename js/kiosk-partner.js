@@ -4,10 +4,10 @@
  * Stores, brands and sponsors sign in with their KIOSK account (email
  * code, js/kiosk-account.js) and keep a partner profile: who they are,
  * their links and images, the pieces they list and how they're paid.
- * Data lives in D1 through /api/partner and /api/partner/products
- * (functions/api/partner/); new profiles go live once KIOSK approves them.
+ * Data lives in D1 through /api/partner, /api/partner/products and
+ * /api/partner/shop (functions/api/partner/; the last links a Shopify store); new profiles go live once KIOSK approves them.
  *
- *   partner.html             the hub (overview, profile, pieces, settings, media kit, directory)
+ *   partner.html             the hub (overview, profile, pieces and Shopify link, settings, media kit, directory)
  *   partner.html?p=<handle>  a live partner's public page
  *
  * Requires js/kiosk-glass.js (window.KIOSK) and js/kiosk-account.js.
@@ -34,18 +34,16 @@
     ['directory', 'On the kiosk'],
   ];
   const KINDS = {
-    store: { label: 'Store', note: 'Shops, thrift curators and stockists', gets: ['A store page and a pin on the Lost & Found map', 'Your pieces in the shop and in search', 'Visits tagged so your Shopify sees where they came from'] },
+    store: { label: 'Store', note: 'Shops, thrift curators and stockists', gets: ['A store page and a pin on the Lost & Found map', 'Your pieces in the shop and in search', 'Your Shopify linked, so prices and stock stay current'] },
     brand: { label: 'Brand', note: 'Labels, makers and independents', gets: ['A brand page and a feature slot in the shop', 'Pieces matched to stories through "Shop the look"', 'A seat at the table for collaborations and drops'] },
     sponsor: { label: 'Sponsor', note: 'Companies backing films, stories and radio', gets: ['Credits on the films and stories you back', 'Placements in the monthly Journal', 'A media kit and a direct line to the KIOSK desk'] },
   };
   const PAYOUTS = {
-    collective: ['Shopify Collective', 'You list to KIOSK’s Shopify; it sells, you ship, Shopify splits the payout.'],
-    link: ['Link out', 'Pieces link to your own shop with a KIOSK referral tag; commission is settled with you directly.'],
-    marketplace: ['Marketplace app', 'A multi-vendor app handles your vendor account, commission and payouts.'],
+    link: ['Your own checkout', 'Buyers pay in your shop and you ship. Each sale carries a KIOSK code, and the desk bills you our agreed share.'],
     sponsor: ['Sponsorship', 'No sales on the kiosk; you back content and are invoiced for it.'],
   };
 
-  const st = { me: null, partner: null, products: [], loading: true, tab: 'overview', editing: null, msg: '' };
+  const st = { me: null, partner: null, products: [], shop: null, loading: true, tab: 'overview', editing: null, msg: '' };
   const signedIn = () => !!(st.me && st.me.user);
   const accountsOn = () => !!(st.me && st.me.enabled);
 
@@ -56,12 +54,14 @@
     return data;
   }
 
+  const take = (d) => { st.partner = d.partner; st.products = d.products || []; st.shop = d.shop || null; };
+
   async function load() {
     st.loading = true;
     try { st.me = await api('/api/me'); } catch (e) { st.me = { enabled: false, user: null }; }
     if (signedIn()) {
-      try { const d = await api('/api/partner'); st.partner = d.partner; st.products = d.products || []; } catch (e) { st.partner = null; st.products = []; }
-    } else { st.partner = null; st.products = []; }
+      try { take(await api('/api/partner')); } catch (e) { take({}); }
+    } else take({});
     st.loading = false;
     paint();
   }
@@ -115,7 +115,7 @@
       </div>
       <ol class="k-ph-steps">
         <li><b>Sign in</b><span>With your email: a six-digit code, no passwords.</span></li>
-        <li><b>Set up your profile</b><span>Your name, story, links and the pieces you sell.</span></li>
+        <li><b>Set up your profile</b><span>Your name and story, then link your Shopify or add pieces by hand.</span></li>
         <li><b>Go live</b><span>The KIOSK desk reviews it and switches your page on.</span></li>
       </ol>
       ${signedIn() ? (p ? '' : '<button class="k-btn k-btn--solid" type="button" data-ph-tab="profile">Set up your partner profile</button>') : gate('the Partner Hub')}`;
@@ -160,6 +160,33 @@
     </div>`;
   }
 
+  /** Link a Shopify store: the address, then a collection named with the code. */
+  function shopPanel() {
+    const s = st.shop;
+    if (!s) {
+      return `<form class="k-ph-shoplink" data-ph-form="shop" novalidate>
+        <h3>Sell from your Shopify</h3>
+        <p class="k-small">Link your store and your products appear here with their photos, prices, options and stock. Buyers pay in your checkout and you ship.</p>
+        <div class="k-ph-shoplink__row">${field('domain', 'Your Shopify address', '', { placeholder: 'your-store.myshopify.com', required: true })}<button class="k-btn k-btn--solid" type="submit">Link my store</button></div>
+        <p class="k-small">It’s in your Shopify admin under Settings, Domains.</p>
+        <p class="k-ph-msg" data-ph-msg aria-live="polite"></p>
+      </form>`;
+    }
+    const on = s.status === 'linked';
+    const n = st.products.filter((x) => x.source === 'shopify').length;
+    return `<section class="k-ph-shoplink">
+      <div class="k-ph-listhead"><h3>${esc(on ? (s.name || s.domain) : 'Link your Shopify')}</h3>${on ? '<span class="k-ph-status k-ph-status--live">Linked</span>' : '<span class="k-ph-status k-ph-status--pending">Waiting</span>'}</div>
+      ${on ? `<p class="k-small">${n} ${n === 1 ? 'piece comes' : 'pieces come'} from the collection <b>${esc(s.code)}</b>. Add or remove products there and the kiosk follows within the hour, or check now.</p>`
+        : `<ol class="k-ph-steps">
+          <li><b>Make a collection</b><span>In your Shopify admin, open Products, Collections and create one titled exactly <code class="k-ph-code">${esc(s.code)}</code> <button class="k-ed-link" type="button" data-ph-copy="${esc(s.code)}">Copy</button></span></li>
+          <li><b>Add products</b><span>Put everything you want to sell at the kiosk in it, and publish it to your Online Store.</span></li>
+          <li><b>Check it</b><span>That proves the store is yours and brings your pieces in.</span></li>
+        </ol>`}
+      <p class="k-ph-msg${s.error ? ' is-error' : ''}" data-ph-shopmsg aria-live="polite">${esc(s.error || '')}</p>
+      <div class="k-ph-actions"><button class="k-btn${on ? '' : ' k-btn--solid'}" type="button" data-ph-sync>Check now</button><button class="k-ed-link" type="button" data-ph-unlink>${on ? 'Unlink' : 'Use another store'}</button><span class="k-small">${esc(s.domain)}</span></div>
+    </section>`;
+  }
+
   function pieces() {
     const g = gate('list your pieces');
     if (g) return g;
@@ -168,7 +195,8 @@
     const showForm = st.editing === 'new' || ed;
     const v = ed || { currency: 'USD', status: 'draft' };
     return `
-      <div class="k-ph-listhead"><p class="k-ed-label">${st.products.length} ${st.products.length === 1 ? 'piece' : 'pieces'}</p>${showForm ? '' : '<button class="k-btn k-btn--solid" type="button" data-ph-new>Add a piece</button>'}</div>
+      ${showForm ? '' : shopPanel()}
+      <div class="k-ph-listhead"><p class="k-ed-label">${st.products.length} ${st.products.length === 1 ? 'piece' : 'pieces'}</p>${showForm ? '' : '<button class="k-btn" type="button" data-ph-new>Add a piece by hand</button>'}</div>
       ${showForm ? `<form class="k-ph-form k-ph-form--piece" data-ph-form="piece" data-id="${esc(ed ? ed.id : '')}" novalidate>
         <div class="k-ph-grid">
           ${field('title', 'Name of the piece', v.title, { max: 120, wide: true, required: true })}
@@ -185,16 +213,16 @@
       <ol class="k-ph-pieces">${st.products.map((x, i) => `
         <li class="k-ph-piece">
           <span class="k-ph-piece__img">${x.image ? `<img src="${esc(x.image)}" alt="" loading="lazy">` : ''}</span>
-          <span class="k-ph-piece__body"><b>${esc(x.title)}</b><small>${esc(money(x))}${x.url ? ' · linked' : ''}</small></span>
+          <span class="k-ph-piece__body"><b>${esc(x.title)}</b><small>${esc(money(x))}${x.source === 'shopify' ? ' · Shopify' : x.url ? ' · link' : ''}${x.variants && x.variants.length && !x.variants.some((o) => o.available) ? ' · sold out' : ''}</small></span>
           ${statusTag(x.status === 'live' ? 'live' : 'draft')}
           <span class="k-ph-piece__tools">
             <button type="button" data-ph-move="${esc(x.id)}" data-dir="-1" aria-label="Move up"${i ? '' : ' disabled'}>↑</button>
             <button type="button" data-ph-move="${esc(x.id)}" data-dir="1" aria-label="Move down"${i < st.products.length - 1 ? '' : ' disabled'}>↓</button>
-            <button type="button" data-ph-edit="${esc(x.id)}">Edit</button>
-            <button type="button" data-ph-del="${esc(x.id)}">Remove</button>
+            ${x.source === 'shopify' ? `<button type="button" data-ph-show="${esc(x.id)}">${x.status === 'live' ? 'Hide' : 'Show'}</button>` : `<button type="button" data-ph-edit="${esc(x.id)}">Edit</button>
+            <button type="button" data-ph-del="${esc(x.id)}">Remove</button>`}
           </span>
         </li>`).join('')}</ol>
-      ${st.products.length || showForm ? '' : '<p class="k-ph-note">Nothing listed yet. Add your first piece: a name, a price, a photo and the link to buy it.</p>'}`;
+      ${st.products.length || showForm ? '' : '<p class="k-ph-note">Nothing listed yet. Link your Shopify, or add a piece by hand: a name, a price, a photo and the link to buy it.</p>'}`;
   }
 
   function settings() {
@@ -211,7 +239,7 @@
           <label class="k-ph-switch k-ph-field--wide"><input type="checkbox" name="notifyOrders"${s.notifyOrders !== false ? ' checked' : ''}><span>Email me about visits and orders</span></label>
         </div>
         <fieldset class="k-ph-kindpick k-ph-kindpick--payout"><legend>How you’re paid</legend>
-          ${Object.entries(PAYOUTS).map(([k, [lab, note]]) => `<label><input type="radio" name="payout" value="${k}"${(s.payout || 'link') === k ? ' checked' : ''}><span><b>${esc(lab)}</b><small>${esc(note)}</small></span></label>`).join('')}
+          ${Object.entries(PAYOUTS).map(([k, [lab, note]]) => `<label><input type="radio" name="payout" value="${k}"${(PAYOUTS[s.payout] ? s.payout : 'link') === k ? ' checked' : ''}><span><b>${esc(lab)}</b><small>${esc(note)}</small></span></label>`).join('')}
         </fieldset>
         <p class="k-ph-msg" data-ph-msg aria-live="polite"></p>
         <div class="k-ph-actions"><button class="k-btn k-btn--solid" type="submit">Save settings</button></div>
@@ -290,6 +318,8 @@
       } else if (kind === 'settings') {
         const settings = { contactEmail: v.contactEmail, listed: !!v.listed, notifyMessages: !!v.notifyMessages, notifyOrders: !!v.notifyOrders, payout: v.payout };
         d = await api('/api/partner', { method: 'PUT', body: JSON.stringify({ partner: { ...st.partner, settings } }) });
+      } else if (kind === 'shop') {
+        d = await api('/api/partner/shop', { method: 'PUT', body: JSON.stringify({ domain: v.domain }) });
       } else {
         const product = { title: v.title, price: v.price, currency: v.currency, url: v.url, image: v.image, description: v.description, status: v.live ? 'live' : 'draft' };
         const id = form.dataset.id;
@@ -297,10 +327,10 @@
         st.editing = null;
       }
       const created = kind === 'profile' && !st.partner;
-      st.partner = d.partner; st.products = d.products || [];
+      take(d);
       if (created) st.tab = 'overview';
       paint();
-      toast(created ? 'Profile created. The desk will review it.' : 'Saved');
+      toast(created ? 'Profile created. The desk will review it.' : kind === 'shop' ? 'Store saved. One step left.' : 'Saved');
     } catch (err) {
       busy(form, false);
       say(form, err.message || 'Could not save.', true);
@@ -310,7 +340,7 @@
   }
 
   async function act(fn) {
-    try { const d = await fn(); st.partner = d.partner; st.products = d.products || []; paint(); } catch (err) { toast(err.message || 'Something went wrong.'); }
+    try { take(await fn()); paint(); return true; } catch (err) { toast(err.message || 'Something went wrong.'); return false; }
   }
 
   const go = (tab) => {
@@ -334,6 +364,31 @@
     if (del) {
       const x = st.products.find((p) => p.id === del.dataset.phDel);
       if (x && window.confirm(`Remove “${x.title}”?`)) act(() => api(`/api/partner/products?id=${encodeURIComponent(x.id)}`, { method: 'DELETE' }));
+      return;
+    }
+    const show = t.closest('[data-ph-show]');
+    if (show) {
+      const x = st.products.find((p) => p.id === show.dataset.phShow);
+      if (x) act(() => api('/api/partner/products', { method: 'PUT', body: JSON.stringify({ id: x.id, product: { ...x, status: x.status === 'live' ? 'draft' : 'live' } }) }));
+      return;
+    }
+    const copy = t.closest('[data-ph-copy]');
+    if (copy) { navigator.clipboard.writeText(copy.dataset.phCopy).then(() => toast('Copied')).catch(() => toast('Press and hold the code to copy it')); return; }
+    const sync = t.closest('[data-ph-sync]');
+    if (sync) {
+      const msg = $('[data-ph-shopmsg]', root);
+      sync.disabled = true; msg.classList.remove('is-error'); msg.textContent = 'Looking in your store…';
+      api('/api/partner/shop', { method: 'POST' }).then((d) => {
+        const first = !st.shop || st.shop.status !== 'linked';
+        take(d); paint();
+        const n = st.products.filter((x) => x.source === 'shopify').length;
+        toast(first ? `Linked. ${n} ${n === 1 ? 'piece is' : 'pieces are'} in.` : 'Up to date');
+        if (first && window.gtag) window.gtag('event', 'partner_store_linked', { pieces: n });
+      }).catch((err) => { sync.disabled = false; msg.textContent = err.message; msg.classList.add('is-error'); });
+      return;
+    }
+    if (t.closest('[data-ph-unlink]')) {
+      if (st.shop.status !== 'linked' || window.confirm(`Unlink ${st.shop.name || st.shop.domain}? Its pieces leave the kiosk.`)) act(() => api('/api/partner/shop', { method: 'DELETE' }));
       return;
     }
     const mv = t.closest('[data-ph-move]');
@@ -387,7 +442,7 @@
         </div>
       </div>
       ${(p.products || []).length ? `<section class="k-ph-shop"><p class="k-ed-label">Pieces</p><ul class="k-ph-shop__grid">${p.products.map((x) => `
-        <li><a href="${esc(x.url || '#')}"${x.url ? ' target="_blank" rel="noopener"' : ''}>
+        <li><a href="kiosk.html?item=${encodeURIComponent(x.id)}">
           <span class="k-ph-shop__img">${x.image ? `<img src="${esc(x.image)}" alt="${esc(x.title)}" loading="lazy">` : ''}</span>
           <b>${esc(x.title)}</b><small>${esc(money(x))}</small>
         </a></li>`).join('')}</ul></section>` : ''}`;
