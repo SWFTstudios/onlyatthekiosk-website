@@ -70,6 +70,14 @@
       </g>`;
   }
 
+  /** Real artwork, kept as a white cut-out, printed in any ink. */
+  const inked = (file, w, h, ink) => {
+    const id = `ink${(uid += 1)}`; const box = `x="${-w / 2}" y="${fx(-h / 2)}" width="${w}" height="${h}"`;
+    return `<mask id="${id}" maskUnits="userSpaceOnUse" ${box}><image href="${file}" ${box} preserveAspectRatio="none"/></mask><rect ${box} fill="${ink}" mask="url(#${id})"/>`;
+  };
+  const MONO = "ui-monospace, 'SF Mono', Menlo, Consolas, monospace";
+  const mono = (t, y, size, w, ink) => `<text x="0" y="${y}" text-anchor="middle" font-family="${MONO}" font-weight="500" font-size="${size}" textLength="${w}" fill="${ink}">${t}</text>`;
+
   const PRINTS = {
     none: () => '',
 
@@ -117,24 +125,47 @@
       <text x="0" y="10" text-anchor="middle" font-family="${SANS}" font-weight="600" font-size="20" letter-spacing="2" fill="${ink}">CLUB</text>
       <text x="0" y="22" text-anchor="middle" font-family="${SANS}" font-size="5.6" letter-spacing="2" fill="${ink}" opacity=".8">BROOKLYN · SUNDAYS ONLY</text>`,
 
-    // The KIOSK globe mark: gridded globe, orbit ring and star, the
-    // wordmark in a box across the equator (the Globe Hoodie)
-    globe: (ink, bg) => {
-      const sw = 'stroke-width="1.6"';
-      let grid = '';
-      [-0.75, -0.4, 0, 0.4, 0.75].forEach((k) => { const y = 30 * k; const hw = 30 * Math.sqrt(1 - k * k); grid += `<path d="M${-hw},${y} L${hw},${y}" stroke="${ink}" ${sw} fill="none"/>`; });
-      [0.32, 0.68].forEach((k) => { grid += `<ellipse cx="0" cy="0" rx="${(30 * k).toFixed(1)}" ry="30" fill="none" stroke="${ink}" ${sw}/>`; });
-      return `
-      <path d="M-46,10 Q0,-14 46,-4" fill="none" stroke="${ink}" stroke-width="5" opacity=".9"/>
-      <circle cx="0" cy="0" r="30" fill="${bg}" stroke="${ink}" stroke-width="2.6"/>
-      ${grid}
-      <path d="M0,-30 L0,30" stroke="${ink}" ${sw}/>
-      <path d="M-14,-18 q6,-6 12,-2 q4,6 -2,10 q-8,2 -10,-8 Z M6,-12 q10,-4 14,4 q-2,8 -10,6 q-6,-4 -4,-10 Z M-6,8 q6,-2 8,6 q-2,10 -6,12 q-4,-8 -2,-18 Z" fill="${ink}" opacity=".85"/>
-      <rect x="-44" y="-8" width="88" height="16" rx="2" fill="${bg}" stroke="${ink}" stroke-width="1.8"/>
-      ${wordmark(0, 5.6, 14.5, 1.2, `font-family="${SANS}" font-weight="700" fill="${ink}"`)}
-      <path d="M-46,14 Q0,36 50,-2" fill="none" stroke="${ink}" stroke-width="3.2"/>
-      ${star(42, -26, 6, ink)}`;
+    // The KIOSK globe mark: the print on the Globe Hoodie
+    // (images/brand/kiosk-globe.webp), used as a mask so it takes any ink
+    globe: (ink) => inked('/images/brand/kiosk-globe.webp', 100, 65.6, ink),
+
+    // The double-K over the wordmark (images/brand/kiosk-lockup.webp)
+    lockup: (ink) => inked('/images/brand/kiosk-lockup.webp', 100, 60.44, ink),
+
+    // The wordmark stacked letter over letter, first K backwards (Wordmark Stack Tee)
+    stack: (ink) => {
+      const at = `text-anchor="middle" font-family="${SANS}" font-weight="700" font-size="58" fill="${ink}"`;
+      return `<text transform="translate(0 -72) scale(-1.12 1)" ${at}>K</text>${['I', 'O', 'S', 'K'].map((l, i) => `<text transform="translate(0 ${-72 + (i + 1) * 47}) scale(1.12 1)" ${at}>${l}</text>`).join('')}`;
     },
+
+    // Departures-board type (Terminal Code Tee), one setting per colourway
+    terminalMark: (ink) => `${[-62, -52, -42].map((y) => `<path d="M-50,${y} H50" stroke="${ink}" stroke-width=".8"/>`).join('')}
+      <text x="-50" y="-55.5" font-family="${MONO}" font-size="4.6" fill="${ink}">18</text>
+      <g transform="translate(0 -6.5)">${inked('/images/brand/kiosk-lockup.webp', 100, 60.44, ink)}</g>
+      ${mono('ONLY AT THE KIOSK', 36, 6.6, 62, ink)}`,
+    terminalCode: (ink) => `${[-21, 0, 17].map((y) => `<path d="M-50,${y} H50" stroke="${ink}" stroke-width="1.3"/>`).join('')}
+      ${mono('TERMINAL CODE', -5.5, 11.5, 97, ink)}${mono('ONLY AT THE KIOSK', 11, 7.4, 69, ink)}`,
+    terminalVersion: (ink) => `${mono('ONLY AT THE KIOSK', -22, 9.4, 96, ink)}${mono('TERMINAL CODE', 3, 12.5, 100, ink)}
+      <path d="M-50,13 H50" stroke="${ink}" stroke-width="1.1"/>${mono('v0.1.3', 29, 10.5, 36, ink)}`,
+
+    // Passport stamps (Travel Stamp Hoodie), one per colourway
+    stampRing: (ink) => `<circle r="48" fill="none" stroke="${ink}" stroke-width="4" stroke-dasharray="3.6 .5"/><circle r="44.6" fill="none" stroke="${ink}" stroke-width="1"/>
+      ${wordmark(0, 9.5, 27, -0.6, `font-family="${SANS}" font-weight="700" fill="${ink}"`)}`,
+    stampSolid: (ink, bg, id) => `<circle r="50" fill="${ink}"/><circle r="46.6" fill="none" stroke="${bg}" stroke-width="1.5"/><circle r="44.4" fill="none" stroke="${bg}" stroke-width=".7"/>
+      <defs><path id="sts${id}" d="M-30.5,0 A30.5,30.5 0 0 1 30.5,0"/></defs>
+      <text font-family="${SANS}" font-weight="700" font-size="17" letter-spacing="3.4" fill="${bg}"><textPath href="#sts${id}" startOffset="50%" text-anchor="middle">KIOSK</textPath></text>
+      <g transform="translate(0 9) scale(.54)">${inked('/images/brand/kiosk-lockup.webp', 100, 60.44, bg)}</g>`,
+    stampLine: (ink, bg, id) => `<circle r="48.6" fill="none" stroke="${ink}" stroke-width="2.6"/>
+      <defs><path id="stl${id}" d="M-34.5,4 A34.5,34.5 0 0 1 34.5,4"/></defs>
+      <text font-family="${SANS}" font-weight="600" font-size="14.5" letter-spacing=".5" fill="${ink}"><textPath href="#stl${id}" startOffset="50%" text-anchor="middle">Travel Stamp</textPath></text>
+      <g transform="translate(0 9) scale(.57)">${inked('/images/brand/kiosk-lockup.webp', 100, 60.44, ink)}</g>`,
+
+    // Quiet Bar Hoodie: the bar on black, the name on the others
+    bar: (ink) => `<rect x="-49" y="-23" width="98" height="4" fill="${ink}"/>
+      <text x="0" y="8" text-anchor="middle" font-family="${SANS}" font-weight="400" font-size="28" textLength="98" fill="${ink}">KIOSK</text>
+      <text x="0" y="20" text-anchor="middle" font-family="${SANS}" font-weight="500" font-size="6.4" textLength="20" fill="${ink}">KIOSK</text>`,
+    quiet: (ink) => `<text x="0" y="5" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="600" font-size="23" textLength="100" lengthAdjust="spacingAndGlyphs" fill="${ink}">Quiet Bar</text>
+      <text x="0" y="18" text-anchor="middle" font-family="${SANS}" font-weight="600" font-size="6.6" textLength="34" fill="${ink}">KIOSK</text>`,
 
     // The orbit wordmark (images/brand/kiosk-orbit-logo.png): the real
     // artwork used as a mask so it takes any ink colour (the Orbit Ringer Tee)
@@ -205,7 +236,7 @@
   /** Small K mark on the left chest (wearer's left = viewer's right). */
   const chestMark = (c, x, y, spec) => {
     const name = (spec && spec.chestPrint) || 'kmark';
-    return `<g transform="translate(${x} ${y}) scale(${name === 'kmark' ? 0.3 : 0.24})">${(PRINTS[name] || PRINTS.kmark)(c.ink, c.garment)}</g>`;
+    return `<g transform="translate(${x} ${y}) scale(${spec && spec.chestW ? spec.chestW / 100 : name === 'kmark' ? 0.3 : 0.24})">${(PRINTS[name] || PRINTS.kmark)(c.ink, c.garment, `c${(uid += 1)}`, spec)}</g>`;
   };
 
   /** A ringer's contrast neck rib (colourway `rib`), front and back. */
@@ -560,6 +591,34 @@
     return `<svg class="k-mockup" viewBox="0 0 400 480" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true" focusable="false">${defs(id, c.garment)}${draw(spec, c, id)}</svg>`;
   }
 
+  /**
+   * Only what is printed on a garment, in the place it has on the real one:
+   * the 3D kiosk lays it over photographed cloth (images/shop/blank/).
+   * Same 400 x 480 canvas as render(); null when there's no cloth for it.
+   */
+  const CLOTH = {
+    tee: { file: 'tee', front: [200, 172], back: [200, 178], chest: [246, 148] },
+    hoodie: { file: 'hoodie', front: [200, 176], back: [200, 214], chest: [246, 156] },
+    crew: { file: 'long', front: [200, 176], back: [200, 190], chest: [246, 150] },
+    longsleeve: { file: 'long', front: [200, 176], back: [200, 190], chest: [246, 150] },
+  };
+  function marks(spec, colorway, side) {
+    const at = CLOTH[spec.type]; if (!at) return null;
+    const s = { ...spec, ...((colorway && colorway.mockup) || {}) };
+    const c = { garment: '#141414', ink: '#f2f0eb', ...(colorway || {}) };
+    const id = `r${(uid += 1)}`; const back = side === 'back'; const art = [];
+    if (back) { const p = s.backPrint || (s.quote ? 'quote' : ''); if (p) art.push(print(p, c.ink, c.garment, ...at.back, s.backW || 132, id, s)); } else {
+      art.push(s.chest ? chestMark(c, ...at.chest, s) : print(s.print, c.ink, c.garment, ...at.front, s.printW || 112, id, s));
+      if (s.sleevePrint) art.push(`<text transform="translate(345 250) rotate(81)" text-anchor="middle" font-family="${SANS}" font-size="8.5" letter-spacing="3" fill="${c.ink}">${esc(s.sleevePrint)}</text>`);
+      art.push(neckTag(c, s));
+    }
+    // a ringer's contrast rib, along the collar of the photographed tee
+    const rib = !c.rib || at.file !== 'tee' ? '' : back
+      ? `<path d="M153,57.4 Q200,67.5 246,57.4 L256,63.6 Q200,84 143,63.6 Z" fill="${c.rib}"/>`
+      : `<path fill-rule="evenodd" d="M153,55 L154.6,58.2 C162,105.5 237,105.5 243.2,58.2 L246,55 L258,62.5 C252,123 148,123 141.5,66.5 Z" fill="${c.rib}"/><path d="M155,59 Q200,64 243,59 L241,68 Q200,73 157,68 Z" fill="${c.rib}"/>`;
+    return { cloth: `/images/shop/blank/${at.file}-${back ? 'back' : 'front'}.webp`, garment: c.garment, svg: `<svg class="k-mockup" viewBox="0 0 400 480" xmlns="http://www.w3.org/2000/svg">${rib}${art.join('')}</svg>` };
+  }
+
   /* ------------------------------------------------------- tech sketch
    * Factory tech-pack flats for pieces with no real photos yet: front and
    * back line drawings, points of measure, zoomed construction details and
@@ -873,5 +932,5 @@
       ${parts.join('')}</svg>`;
   }
 
-  window.KioskMockup = { render, sketchViews, viewNames: VIEW_NAMES, types: Object.keys(garments), prints: Object.keys(PRINTS) };
+  window.KioskMockup = { render, marks, sketchViews, viewNames: VIEW_NAMES, types: Object.keys(garments), prints: Object.keys(PRINTS) };
 })();

@@ -5,10 +5,12 @@
  * sale and newest, then the kiosk's own categories, then one stall for each
  * live partner (/api/partners), then an empty one for the next partner.
  *
- * Nothing here is modelled by hand: every kiosk piece is built from the same
- * mockup the shop uses (js/kiosk-mockups.js), cut out and inflated into a
- * front and a back, so a piece added to js/kiosk-content.js shows up on its
- * own. Partner pieces hang as photographs, or as the seller's own 3D model
+ * Nothing here is modelled by hand. Clothes are photographs: the kiosk's own
+ * blank tee and hoodie (images/shop/blank/), dyed to the colourway, with the
+ * real artwork printed on by KioskMockup.marks(). Everything else is built
+ * from the shop's mockup, or its photo (a colourway's `cutout`). Each is then
+ * inflated into a front and a back, so a piece added to js/kiosk-content.js
+ * shows up on its own. Partner pieces hang as photographs, or as the seller's own 3D model
  * when their Shopify product has one.
  *
  *   kiosk.html?item=<id>   opens with that piece in hand
@@ -90,7 +92,8 @@ async function face(family) {
 }
 const FACES = ['General Sans', 'Instrument Serif', 'Pinyon Script', 'Homemade Apple', 'IM Fell English', 'Mrs Saint Delafield'];
 
-const W = 560; const H = 672;   // texture pixels for the 400 × 480 mockup
+const fine = Math.min(screen.width, screen.height) > 700;
+const W = fine ? 800 : 600; const H = W * 1.2;   // texture pixels for the 400 × 480 mockup
 async function raster(svg) {
   let s = svg.replace(/<ellipse[^>]*url\(#shadow[^>]*\/>/g, '').replace('<svg ', `<svg width="${W}" height="${H}" `);
   const text = s.match(/<text[\s\S]*?<\/text>/g) || [];
@@ -116,6 +119,32 @@ function texture(cv, repeat) {
   t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
   if (repeat) { t.wrapS = T.RepeatWrapping; t.repeat.x = repeat; }
   return t;
+}
+
+const lum = (hex) => { const n = parseInt(String(hex).slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
+/** A colourway in real cloth: the blank's light and shade over the dye and the print. */
+async function sewn(m) {
+  const [cloth, art] = await Promise.all([load(m.cloth), raster(m.svg)]);
+  const shade = paint(W, H, (c) => c.drawImage(cloth, 0, 0, W, H)).getContext('2d').getImageData(0, 0, W, H).data;
+  const bright = 1 - 0.1 * lum(m.garment);   // the lamp would burn out white cloth
+  const cords = m.cloth.includes('hoodie-front');
+  return paint(W, H, (c) => {
+    c.fillStyle = m.garment; c.fillRect(0, 0, W, H);
+    if (cords) { // the drawcords hang over the print
+      c.save(); c.beginPath(); c.rect(0, 0, W, H);
+      [[181, 60, 185.6, 192], [214.6, 60, 219.2, 192]].forEach(([a, b, x, y]) => c.rect((a * W) / 400, (b * W) / 400, ((x - a) * W) / 400, ((y - b) * W) / 400));
+      c.clip('evenodd');
+    }
+    c.drawImage(art, 0, 0);
+    if (cords) c.restore();
+    const px = c.getImageData(0, 0, W, H); const d = px.data;
+    const lift = 34 * (1 - lum(m.garment)) ** 3;   // dark cloth still catches some light in its folds
+    for (let i = 0; i < d.length; i += 4) {
+      const s = shade[i] / 200; const k = (1 + (s - 1) * 1.15) * bright; const up = lift * Math.max(0, s - 0.45);
+      d[i] = d[i] * k + up; d[i + 1] = d[i + 1] * k + up; d[i + 2] = d[i + 2] * k + up; d[i + 3] = shade[i + 3];
+    }
+    c.putImageData(px, 0, 0);
+  });
 }
 
 /** How each kind of piece fills out: depth, how round its edges are, and how loosely it hangs. */
@@ -161,13 +190,10 @@ async function ownArt(item) {
   const spec = item.p.mockup || { type: 'tee' };
   const way = K.wayOf(item.p, item.cw) || {};
   const type = BODY[spec.type] ? spec.type : 'tee';
-  const front = await raster(M.render(spec, way));
-  let rear = null;
-  if (type === 'tee' || type === 'hoodie') {
-    const s = { ...spec, ...(way.mockup || {}) };
-    rear = await raster(M.render({ ...s, side: 'back', backPrint: s.backPrint || (s.quote ? 'quote' : 'none') }, { ...way, mockup: undefined }));
-  } else if (HANGS.has(type)) rear = await raster(M.render({ ...spec, print: 'none', sleevePrint: '' }, way));
-  else rear = paint(W, H, (c) => { c.translate(W, 0); c.scale(-1, 1); c.drawImage(front, 0, 0); c.globalCompositeOperation = 'source-atop'; c.globalAlpha = type === 'chain' ? 0 : 0.94; c.fillStyle = way.garment || '#1b1b1d'; c.fillRect(0, 0, W, H); });
+  const real = M.marks(spec, way);
+  let front; let rear;
+  if (real) { front = await sewn(real); rear = await sewn(M.marks(spec, way, 'back')); } else if (way.cutout) { const img = await load(way.cutout); front = paint(W, H, (c) => c.drawImage(img, 0, 0, W, H)); } else front = await raster(M.render(spec, way));
+  if (!rear) rear = paint(W, H, (c) => { c.translate(W, 0); c.scale(-1, 1); c.drawImage(front, 0, 0); c.globalCompositeOperation = 'source-atop'; c.globalAlpha = type === 'chain' ? 0 : 0.94; c.fillStyle = way.garment || '#1b1b1d'; c.fillRect(0, 0, W, H); });
   const g = new T.Group();
   [[front, false], [rear, true]].forEach(([cv, back]) => {
     const look = { map: texture(cv), alphaTest: 0.5, alphaToCoverage: true };
